@@ -9,7 +9,7 @@ export function check(base=root) {
   validate(c);
   const tree=files(base);
   for(const f of tree) {
-    if(f.startsWith('.template/blueprint/') || f.startsWith('scripts/') || f.startsWith('tests/')) continue;
+    if(f.startsWith('bin/') || f.startsWith('evidence/') || f.endsWith('.pyc') || f.startsWith('.template/blueprint/') || f.startsWith('scripts/') || f.startsWith('tests/')) continue;
     assert(!/@@[A-Z_]+@@/.test(fs.readFileSync(path.join(base,f),'utf8')),`Unresolved token in ${f}`);
   }
   const read=f=>fs.readFileSync(path.join(base,f),'utf8');
@@ -26,7 +26,13 @@ export function check(base=root) {
     assert(read(f).includes('permissions:'),`Missing explicit permissions ${f}`);
     assert(!read(f).includes('pull_request_target'), 'Untrusted PR execution must not get a privileged workflow');
   }
-  if(c.kind==='plugin') {
+  if(c.kind==='standalone') {
+    for(const f of ['sidecar','clock','launcher','bin/sidecar-send-amd64','bin/sidecar-view-arm64']) {
+      assert(tree.includes(f) && (fs.statSync(path.join(base,f)).mode & 0o111), 'Missing executable: '+f);
+    }
+    assert(!tree.includes('manifest.json'), 'Sidecar is a standalone application');
+    assert(read('README.md').includes('v'+read('VERSION').trim()), 'README version mismatch');
+  } else if(c.kind==='plugin') {
     const m=readJSON(path.join(base,'manifest.json'));
     assert.equal(m.schemaVersion,1);assert.equal(m.id,c.id);
     const kinds={'bar-widget':'barWidget',bar:'bar',panel:'panel',overlay:'overlay',menu:'menu',service:'service'};

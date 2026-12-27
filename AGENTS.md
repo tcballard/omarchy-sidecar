@@ -1,6 +1,6 @@
 # Project instructions
 
-This is Omarchy Plugin Starter, an Omarchy plugin project. Read README.md and ARCHITECTURE.md before changes.
+This is Omarchy Sidecar, a standalone Wayland application for Omarchy. Read README.md and ARCHITECTURE.md before changes.
 
 - Run ./tests/run. Follow docs/DEVELOPMENT.md for native checks.
 - Use [build-omarchy-plugins](https://github.com/tcballard/build-omarchy-plugins) guidance and verify current upstream contracts before relying on version-specific APIs.
@@ -10,4 +10,4 @@ This is Omarchy Plugin Starter, an Omarchy plugin project. Read README.md and AR
 - SHA-pin workflow actions, minimize token permissions, keep authoring files out of installed runtime payloads.
 - Keep release notes outcome-focused using Merge and Tell guidance when available.
 - Never edit .template/blueprint to change an initialized product; those files retain starter provenance. Edit product files directly.
-- Widgets are a future template type. Do not invent widget-core contracts in this project.
+- Keep the tablet view-only until input can be confined to the virtual output.

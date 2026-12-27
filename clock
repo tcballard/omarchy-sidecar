@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""A small, independent local clock for the two-screen demo."""
+
+import datetime
+import shutil
+import time
+import sys
+
+glyphs = [
+    ["███", "█ █", "█ █", "█ █", "███"],
+    [" ██", "  █", "  █", "  █", "  █"],
+    ["███", "  █", "███", "█  ", "███"],
+    ["███", "  █", "███", "  █", "███"],
+    ["█ █", "█ █", "███", "  █", "  █"],
+    ["███", "█  ", "███", "  █", "███"],
+    ["███", "█  ", "███", "█ █", "███"],
+    ["███", "  █", "  █", "  █", "  █"],
+    ["███", "█ █", "███", "█ █", "███"],
+    ["███", "█ █", "███", "  █", "███"],
+    [" ", "█", " ", "█", " "],
+]
+try:
+    print("\033[?25l\033[2J", end="")
+    while True:
+        now = datetime.datetime.now()
+        w, h = shutil.get_terminal_size()
+        x = max(1, (w - 25) // 2 + 1)
+        y = max(1, (h - 9) // 2 + 1)
+
+        def line(offset, c, s):
+            return f"\033[{y + offset};{x}H\033[38;2;{c}m{s}\033[0m"
+
+        text = line(0, "125;207;255", now.strftime("%A   %d %b").upper())
+        for i in range(5):
+            s = " ".join(
+                glyphs[int(ch) if ch != ":" else 10][i]
+                for ch in now.strftime("%H:%M:%S")
+            )
+            text += line(
+                i + 2, "192;202;245", s[:-7] + "\033[38;2;122;162;247m" + s[-7:]
+            )
+        text += line(
+            8,
+            "158;206;106",
+            "●  " + now.astimezone().tzname() + "   " + now.strftime("%Y"),
+        )
+        sys.stdout.write("\033[2J" + text)
+        sys.stdout.flush()
+        time.sleep(1 - time.time() % 1)
+except KeyboardInterrupt:
+    print("\033[?25h\033[0m\033[2J\033[H", end="")

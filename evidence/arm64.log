@@ -1,0 +1,14 @@
+BEFORE ('HEADLESS-1', 8, 461) 498
+EXTENDED ('HEADLESS-3', 8, 461) 498 0
+Receiver/source RGB mean absolute difference 0.712
+host fps=12.63 frames=148 skipped_slots=82 dropped=1 bytes=6177369 elapsed_s=12.481 cpu_s=2.431 rss_peak_KiB=32732 child_peak_KiB=32732
+viewer frames=148 dropped=0 mean_decode_ms=55.735 rss_peak_KiB=22560 cpu_s=8.302 elapsed_s=12.486
+RECOVERED ('HEADLESS-1', 8, 461)
+PASS demo
+sender cpu_s=1.120 rss_peak_KiB=19156
+Letterbox: (160, 0, 1120, 720) (0, 0, 0) (25, 28, 45)
+host fps=13.50 frames=28 skipped_slots=12 dropped=0 bytes=695343 elapsed_s=2.074 cpu_s=0.329 rss_peak_KiB=35772 child_peak_KiB=136648
+viewer frames=28 dropped=0 mean_decode_ms=57.640 rss_peak_KiB=35772 cpu_s=1.667 elapsed_s=2.078
+Window recovered ('HEADLESS-1', 7, 461)
+PASS letterbox
+sender cpu_s=0.178 rss_peak_KiB=35772

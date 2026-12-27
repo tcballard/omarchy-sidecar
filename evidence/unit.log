@@ -1,0 +1,79 @@
+python3 -m unittest discover -s tests -v
+test_capture_failure_rolls_back (test_sidecar.Host.test_capture_failure_rolls_back) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-c2d9c75120
+ok
+test_capture_only_one_output (test_sidecar.Host.test_capture_only_one_output) ... ok
+test_failed_recovery_never_removed (test_sidecar.Host.test_failed_recovery_never_removed) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+ok
+test_fractional (test_sidecar.Host.test_fractional) ... ok
+test_local_probe (test_sidecar.Host.test_local_probe) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-5e927ac6b5
+ok
+test_lock_and_unknown_denied (test_sidecar.Host.test_lock_and_unknown_denied) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+ok
+test_mirror_rejected (test_sidecar.Host.test_mirror_rejected) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+ok
+test_no_home_never_removed (test_sidecar.Host.test_no_home_never_removed) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+ok
+test_occupied (test_sidecar.Host.test_occupied) ... ok
+test_recovery_order_and_no_unrelated_changes (test_sidecar.Host.test_recovery_order_and_no_unrelated_changes) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-d7c8f0edfe
+Hyprland fixture legacy eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-ba23027393
+ok
+test_replaced_output_never_removed (test_sidecar.Host.test_replaced_output_never_removed) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+ok
+test_twenty_cycles (test_sidecar.Host.test_twenty_cycles) ... Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-e71ec664bd
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-0303293a7b
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-59928cbc98
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-3723da1c6c
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-fcb38997cd
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-5ef4339908
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-aea72b3a9b
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-ebf81f0fe2
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-ab55cb10bd
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-5690b99e6f
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-7ebdecc000
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-cf9456b0ef
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-dde856b4c4
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-616d129829
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-29400464aa
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-a859a3ae59
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-91d67f5660
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-c9b2fcc8df
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-c4847fef99
+Hyprland fixture Lua eDP-1 → (1280, 0, 1024, 768)
+Recovered windows and removed SIDECAR-34a9267eb2
+ok
+test_bad_target (test_sidecar.Pairing.test_bad_target) ... ok
+test_controls (test_sidecar.Pairing.test_controls) ... ok
+test_pinned (test_sidecar.Pairing.test_pinned) ... SSH   ipad@192.168.0.9   via wlan0   source ?
+ok
+test_revoke_offline (test_sidecar.Pairing.test_revoke_offline) ... Receiver grant removed
+ok
+test_sh (test_sidecar.Pairing.test_sh) ... ok
+test_touch_edges_forbidden (test_sidecar.Pairing.test_touch_edges_forbidden) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.924s
+
+OK

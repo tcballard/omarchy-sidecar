@@ -3,3 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 node scripts/check.mjs
 node --test tests/*.test.mjs
+sha256sum -c SHA256SUMS --quiet
+if [[ "${GITHUB_ACTIONS:-}" == true ]] && ! python3 -c 'import PIL' 2>/dev/null; then
+  venv=$(mktemp -d)
+  trap 'rm -rf "$venv"' EXIT
+  python3 -m venv "$venv"
+  "$venv/bin/python" -m pip install --only-binary=:all: 'Pillow==12.2.0'
+  export PATH="$venv/bin:$PATH"
+fi
+make test

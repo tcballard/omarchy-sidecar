@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+import argparse
+import fcntl
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import signal
+import subprocess as sp
+import sys
+import tempfile
+
+from desktop import Hypr, run
+from stream import session, Sender, capture
+
+ROOT = Path(__file__).resolve().parent
+REMOTE = '"$HOME/.local/lib/omarchy-sidecar/0.0.1"'
+CLIENT = REMOTE + "/sidecar-view"
+NETWORKS = [
+    ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+]
+
+
+def destination(target):
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}@[0-9.]+", target) or target.startswith(
+        "root@"
+    ):
+        raise ValueError(
+            "Use the Orchard desktop user and private IPv4, e.g. orchard@192.168.1.23"
+        )
+    ip = target.split("@")[1]
+    if not any(ipaddress.IPv4Address(ip) in n for n in NETWORKS):
+        raise ValueError("Use an RFC1918 LAN address")
+    return ip
+
+
+def grant(target):
+    destination(target)
+    base = Path(os.getenv("XDG_STATE_HOME", Path.home() / ".local/state"))
+    return base / "omarchy-sidecar" / target
+
+
+def permitted(target):
+    if not grant(target).is_file():
+        raise RuntimeError("Receiver unpaired or revoked. Pair explicitly with deploy.")
+
+
+def ssh(target):
+    ip = destination(target)
+    route = json.loads(run("ip", "-j", "route", "get", ip))[0]
+    dev = route.get("dev", "")
+    if route.get("gateway") or dev == "lo" or not dev:
+        raise RuntimeError("Choose a directly connected LAN peer")
+    print(
+        f"SSH   {target}   via {dev}   source {route.get('prefsrc', '?')}", flush=True
+    )
+    return [
+        "ssh",
+        "-F",
+        "/dev/null",
+        "-T",
+        "-oStrictHostKeyChecking=yes",
+        "-oBatchMode=yes",
+        "-oClearAllForwardings=yes",
+        "-oConnectTimeout=5",
+        "-oServerAliveInterval=2",
+        "-oServerAliveCountMax=2",
+        "-oForwardAgent=no",
+        "-oForwardX11=no",
+        target,
+    ]
+
+
+def remote_view(display):
+    if display and not re.fullmatch(r"wayland-[0-9]+", display):
+        raise ValueError("Expected wayland-N")
+    select_display = (
+        "export WAYLAND_DISPLAY=" + display
+        if display
+        else 'set -- "$XDG_RUNTIME_DIR"/wayland-[0-9]*; '
+        'n=0; for p do if test -S "$p"; then n=$((n+1)); export WAYLAND_DISPLAY="${p##*/}"; fi; done; '
+        'test "$n" = 1 || { echo "Specify --display wayland-N from the iPad session" >&2; exit 1; }'
+    )
+    return (
+        'set -eu; export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"; '
+        + select_display
+        + '; test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"; exec '
+        + CLIENT
+    )
+
+
+def deploy(cmd):
+    data = (ROOT / "bin/sidecar-view-arm64").read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    script = (
+        'set -eu; umask 077; test "$(uname -m)" = aarch64; mkdir -p '
+        + REMOTE
+        + "; cd "
+        + REMOTE
+        + "; t=$(mktemp ./view.XXXXXX); trap 'rm -f \"$t\"' EXIT; "
+        'cat >"$t"; echo "' + digest + '  $t" | sha256sum -c -; chmod 700 "$t"; '
+        '"$t" --check; mv -f "$t" sidecar-view'
+    )
+    sp.run(cmd + [script], input=data, check=True, timeout=30)
+
+
+def check(use_grim):
+    if os.geteuid() == 0:
+        raise RuntimeError("Run in your regular Omarchy session")
+    for name in ("hyprctl", "ssh", "ip", "wayland-info"):
+        if not shutil.which(name):
+            raise RuntimeError("Missing " + name)
+    if use_grim:
+        import importlib.util
+
+        if not shutil.which("grim") or not importlib.util.find_spec("PIL"):
+            raise RuntimeError("Fallback needs grim and python-pillow")
+    info = run("wayland-info")
+    if "zwlr_screencopy_manager_v1" not in info and not use_grim:
+        raise RuntimeError(
+            "No wlr-screencopy. Try --grim if ext-image-copy-capture is available."
+        )
+    if (
+        "zwlr_screencopy_manager_v1" not in info
+        and "ext_image_copy_capture_manager_v1" not in info
+    ):
+        raise RuntimeError("No Wayland capture protocol advertised")
+
+
+class Controls:
+    def __init__(self):
+        self.root = Path(os.environ["XDG_RUNTIME_DIR"]) / "omarchy-sidecar"
+        self.root.mkdir(exist_ok=True, mode=0o700)
+        self.lock = (self.root / "session").open("a+")
+        self.path = self.root / "control"
+        self.stop = False
+        self.mode = "live"
+        self.stdin = sys.stdin.isatty()
+
+    def acquire(self):
+        try:
+            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        return True
+
+    def send(self, action):
+        if self.acquire():
+            raise RuntimeError("No running session")
+        with tempfile.NamedTemporaryFile(dir=self.root, mode="w", delete=False) as f:
+            f.write(action)
+        os.replace(f.name, self.path)
+
+    def start(self):
+        if not self.acquire():
+            raise RuntimeError("Already running")
+        self.path.unlink(missing_ok=True)
+
+        def stop(*_):
+            self.stop = True
+
+        for sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, stop)
+        print(
+            "\033[1;34mOmarchy Sidecar\033[0m    v0.0.1\n"
+            "p  Pause     r  Resume     q  End     (press Enter)",
+            flush=True,
+        )
+
+    def __call__(self):
+        if self.stop:
+            return "end"
+        if self.path.exists():
+            self.mode = self.path.read_text().strip()
+            self.path.unlink(missing_ok=True)
+        if self.stdin and select.select([sys.stdin], [], [], 0)[0]:
+            word = sys.stdin.readline()
+            self.mode = {
+                "p": "pause",
+                "r": "live",
+                "q": "end",
+                "": "end" if not word else self.mode,
+            }.get(word.strip(), self.mode)
+        if self.mode == "end":
+            self.stop = True
+        return self.mode
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Omarchy Sidecar 0.0.1 • XPS → Orchard")
+    ap.add_argument(
+        "action",
+        choices=[
+            "doctor",
+            "probe",
+            "deploy",
+            "connect",
+            "pause",
+            "resume",
+            "end",
+            "revoke",
+            "uninstall",
+            "menu",
+        ],
+    )
+    ap.add_argument("target", nargs="?", help="Orchard desktop user@private-IPv4")
+    ap.add_argument("--output", help="laptop output (default: sole eDP)")
+    ap.add_argument("--display", help="Orchard Wayland socket name e.g. wayland-0")
+    ap.add_argument("--fps", type=int, choices=[10, 15, 20], default=20)
+    ap.add_argument(
+        "--grim",
+        action="store_true",
+        help="use grim and Pillow instead of the persistent sender",
+    )
+    opts = ap.parse_args()
+    if opts.action == "menu":
+        opts.action = {"1": "connect", "2": "pause", "3": "resume", "4": "end"}[
+            input(
+                "Omarchy Sidecar    1 Connect    2 Pause    3 Resume    4 End\n> "
+            ).strip()
+        ]
+        if opts.action == "connect":
+            opts.target = input("Paired Orchard user@IP > ").strip()
+    if opts.action in ("pause", "resume", "end"):
+        Controls().send("live" if opts.action == "resume" else opts.action)
+        return
+    if opts.action not in ("doctor", "probe") and not opts.target:
+        ap.error("Specify the iPad user@IP")
+    if opts.action in ("revoke", "uninstall"):
+        grant(opts.target).unlink(missing_ok=True)
+        print("Receiver grant removed")
+        if opts.action == "revoke":
+            return
+    if opts.action == "connect":
+        permitted(opts.target)
+    if opts.action == "probe" and opts.target:
+        ap.error("probe is local only")
+    cmd = ssh(opts.target) if opts.target else None
+    if opts.action == "deploy":
+        deploy(cmd)
+        path = grant(opts.target)
+        path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        path.touch(mode=0o600)
+        print("Paired. Run connect to start a view-only session.")
+        return
+    if opts.action == "uninstall":
+        return sp.run(
+            cmd + ["rm -f " + CLIENT + "; rmdir " + REMOTE + " 2>/dev/null || true"],
+            check=True,
+            timeout=15,
+        )
+    check(opts.grim)
+    desk = Hypr(opts.output)
+    if cmd:
+        sp.run(cmd + [CLIENT + " --check"], timeout=10, check=True)
+    if opts.action == "doctor":
+        desk.preflight()
+        print("Preflight passed. Connect verifies live output and capture permission.")
+        return
+    if opts.action == "probe":
+        controls = Controls()
+        controls.start()
+        sender = Sender(ROOT / "bin/sidecar-send-amd64")
+        try:
+            # The session stops after checking one local frame and the guard.
+            session(desk, None, lambda: "end", grab=capture if opts.grim else sender)
+        finally:
+            sender.close()
+        print("Verified temporary output, local capture and cleanup. No stream opened.")
+        return
+    view = remote_view(opts.display)
+    controls = Controls()
+    controls.start()
+    sender = Sender(ROOT / "bin/sidecar-send-amd64")
+
+    def state():
+        return controls() if grant(opts.target).is_file() else "end"
+
+    try:
+        session(
+            desk,
+            lambda: sp.Popen(cmd + [view], stdin=sp.PIPE, stdout=sp.PIPE, bufsize=0),
+            state,
+            grab=capture if opts.grim else sender,
+            fps=opts.fps,
+        )
+    finally:
+        sender.close()
+        if desk.owned:
+            print(
+                "Check recovery manually for "
+                + desk.name
+                + " using hyprctl monitors all",
+                file=sys.stderr,
+            )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        RuntimeError,
+        sp.SubprocessError,
+        EOFError,
+    ) as err:
+        print("Sidecar stopped:", err, file=sys.stderr)
+        sys.exit(1)

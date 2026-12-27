@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+file="$dir/dev.tcballard.Sidecar.desktop"
+case "$1" in
+ install)
+  path="$(realpath "$(dirname "$0")")/sidecar"
+  case "$path" in *[!a-zA-Z0-9_./-]*) echo 'Use a simple source path without spaces' >&2; exit 1;; esac
+  mkdir -p "$dir"
+  cat >"$file" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Omarchy Sidecar
+Icon=video-display
+Exec=$path menu
+Terminal=true
+Categories=Utility;
+EOF
+ ;;
+ remove) rm -f "$file" ;;
+ *) exit 1 ;;
+esac

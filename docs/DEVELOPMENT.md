@@ -1,11 +1,5 @@
-# Develop and test the plugin
+# Development
 
-Initialize first, then run `./tests/run`. On the target Omarchy machine run `omarchy plugin validate .` and record `omarchy-version`. Portable checks validate a deliberately narrow structural subset; the installed host's validator is authoritative.
+Use Node.js 22+, Python 3.10+, Pillow and make for `./tests/run`. Run from a clean checkout to check the shipped files. Use `make test` during development. Refresh tracked checksums intentionally when updating shipped files.
 
-The example is a stateless bar toggle. Test horizontal and vertical bars, disable/re-enable, reload, monitor changes and theme changes. No persistent settings are claimed.
-
-Use your current Omarchy plugin development/linking workflow or Plugin Workbench after inspecting its current commands. The included `.omarchy-workbench.json` proposes checks; it does not grant trust or execute them automatically.
-
-Before a public release, document the exact verified install command for this repository and the installed host version. This starter has no published marketplace listing. Disable it using the host's plugin manager before removing the linked/installed copy. It does not modify Hyprland settings or create user data.
-
-For richer surfaces, use the current Build Omarchy Plugins generator to select panel, overlay, menu or service contracts. Do not declare extra kinds until their entry points exist.
+Follow the [native build](../README.md#build-and-verify) and [isolated and hardware tests](../TESTS.md). Record the Omarchy version and live evidence in ACCEPTANCE.json only after testing on hardware.
